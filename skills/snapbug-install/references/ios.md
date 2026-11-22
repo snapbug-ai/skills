@@ -75,6 +75,34 @@ If the app already has one of these keys, keep its existing text.
 
 Swift `URLSession` traffic is not captured automatically. Only a Kotlin Multiplatform Ktor client can be hooked: `install(SnapbugKtorPlugin)`, with `import io.snapbug.sdk.ktor.SnapbugKtorPlugin`. For a pure Swift app, skip network capture, and say in your final summary that network requests will not appear in the inspector.
 
+## Analytics
+
+Nothing is sent automatically. Wire it only where the app already has a single tracking point (its own tracker, or one wrapper around Firebase, Amplitude, Segment or AppMetrica). Forward each event there, next to the real call, with the provider's name as the label. The analytics API comes from the Kotlin framework that `import Snapbug` re-exports, under the module name `SnapbugSDK`:
+
+```swift
+import Snapbug
+
+func logEvent(_ name: String, _ params: [String: String]) {
+    Analytics.logEvent(name, parameters: params)   // existing call stays
+    SnapbugSDK.Snapbug.Companion.shared.analytics(analyticsTableId: "firebase").logEvents(events_: [
+        AnalyticsEvent(
+            eventName: name,
+            properties_: params.map { AnalyticsPropertiesConfig(name: $0.key, value: $0.value) }
+        ),
+    ])
+}
+```
+
+Write `SnapbugSDK.Snapbug`, not `Snapbug`: the bare name is the Swift wrapper that only has `start()`. Values are strings. With CocoaPods the Release no-op pod has the same API, so the call stays and does nothing. With SPM, put it inside the same `#if DEBUG` guard as `Snapbug.start()`.
+
+If events are sent from many screens with no shared wrapper, do not add Snapbug calls across the screens. Tell the user analytics needs one tracking point, and leave it.
+
+## Crashes, logs and database
+
+- **Crashes**: no code needed. Swift runtime traps (`fatalError`, force unwrap, out-of-range index), uncaught `NSException`s and fatal signals are caught after `Snapbug.start()`. The report is saved on the device and reaches the Crashes tab the next time the app connects, so after a crash the user restarts the app and connects. Previously installed handlers keep running.
+- **Logs**: no code needed. `print` and `NSLog` (stdout and stderr) stream to the Logs tab. `os_log` and `Logger` (unified logging) are **not** captured. If the app logs through `Logger`, tell the user those lines will not appear. Do not rewrite the app's logging.
+- **Database**: the iOS SDK has no database plugin, so the Database tab stays empty (Core Data, GRDB, SQLite, Realm alike). Say so if the user asks.
+
 ## Verify
 
 ```bash

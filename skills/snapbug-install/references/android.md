@@ -105,9 +105,11 @@ val client = HttpClient(OkHttp) {
 }
 ```
 
-## 4. Room database (only if the app uses Room)
+## 4. Database
 
-Database files are discovered automatically. Registering the Room instance makes queries go through Room's own connection, which avoids WAL locking issues. Where the database is built:
+The Database tab shows only what the app hands over. Nothing appears by default.
+
+**Room:** register each database where it is built. Queries from the inspector then go through Room's own connection, which avoids WAL locking issues:
 
 ```kotlin
 import io.snapbug.sdk.database.room.snapbugRegisterDatabase
@@ -118,7 +120,48 @@ snapbugRegisterDatabase("app.db", db)
 
 For Room 3 (`androidx.room3`), import from `io.snapbug.sdk.database.room3` instead.
 
-## 5. Verify
+**SQLite without Room** (SQLDelight, `SQLiteOpenHelper`, …): these files appear only if the start call scans the app's `databases/` folder. Despite its name, `room()` is that scan, and it lists every SQLite file there:
+
+```kotlin
+import io.snapbug.sdk.database.room.room
+
+Snapbug.start(this) {
+    database { room() }
+}
+```
+
+This is configuration, so do not add it on your own. Tell the user the Database tab stays empty for non-Room databases, and add it if they want it. A database stored outside `databases/` (a custom path, Realm, ObjectBox) does not appear at all.
+
+## 5. Analytics
+
+Nothing is sent automatically: the app's own events reach the Analytics tab only through `Snapbug.analytics(...)`. Wire it only where the app already has a single tracking point (its own `AnalyticsTracker`, or one wrapper around Firebase, Amplitude, Segment or AppMetrica). Forward each event there, next to the real call, with the provider's name as the label:
+
+```kotlin
+import io.snapbug.sdk.Snapbug
+import io.snapbug.sdk.plugins.analytics.analytics
+import io.snapbug.sdk.plugins.analytics.model.AnalyticsEvent
+import io.snapbug.sdk.plugins.analytics.model.analyticsProperty
+
+fun logEvent(name: String, params: Map<String, String>) {
+    firebaseAnalytics.logEvent(name, params.toBundle())   // existing call stays
+    Snapbug.analytics("firebase").logEvents(
+        AnalyticsEvent(name, params.map { (k, v) -> k analyticsProperty v }),
+    )
+}
+```
+
+`import io.snapbug.sdk.plugins.analytics.analytics` is the extension that provides `Snapbug.analytics`. It is required. Property values are strings, so convert numbers with `toString()`. The no-op twin has the same API, so the call stays in release and does nothing there.
+
+If events are sent from many screens with no shared wrapper, do not add Snapbug calls across the screens. Tell the user analytics needs one tracking point, and leave it.
+
+## 6. Crashes and logs
+
+No code needed:
+
+- **Crashes.** Uncaught Java and Kotlin exceptions on any thread are caught after `Snapbug.start`. The report is saved on the device and reaches the Crashes tab the next time the app connects to the inspector, so after a crash the user restarts the app and connects. The handler chains to the one installed before it, so Crashlytics and similar keep working.
+- **Logs.** The app's own logcat output (`Log.*`, Timber, `println`) streams to the Logs tab from `Snapbug.start` on.
+
+## 7. Verify
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleRelease

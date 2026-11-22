@@ -94,7 +94,32 @@ If the client is built with a cascade (`final dio = Dio(...)..interceptors.add(a
 
 Add it after the app's own interceptors (auth and others), so it sees the final request. For `package:http` or other clients there is no automatic hook: skip this step and tell the user that network capture needs Dio.
 
-## 6. Verify
+## 6. Analytics
+
+Nothing is sent automatically. Wire it only where the app already has a single tracking point (its own tracker class, or one wrapper around `firebase_analytics`, Amplitude, Segment or AppMetrica). Forward each event there, next to the real call, with the provider's name as the label:
+
+```dart
+import 'package:snapbug_flutter/snapbug_flutter.dart';
+
+Future<void> logEvent(String name, Map<String, String> params) async {
+  await FirebaseAnalytics.instance.logEvent(name: name, parameters: params); // existing call stays
+  Snapbug.analytics('firebase').logEvents([
+    AnalyticsEvent(name, properties: params),
+  ]);
+}
+```
+
+Property values are strings, so convert numbers with `toString()`. In release the native side is the no-op twin, so the call stays and does nothing.
+
+If events are sent from many screens with no shared wrapper, do not add Snapbug calls across the screens. Tell the user analytics needs one tracking point, and leave it.
+
+## 7. Crashes, logs and database
+
+- **Crashes.** Native crashes (Kotlin/Java, Swift) are caught by the native SDK and reach the Crashes tab the next time the app connects. Uncaught async Dart errors reach it through the `runZonedGuarded` handler from step 4. Errors inside the Flutter framework (build, layout, paint, which go to `FlutterError.onError`) are **not** reported by default. They are reported only when the app replaces the default plugin list, with `SnapbugCrashReporter(catchFatalErrors: true)` and all the others kept: `Snapbug.start(plugins: [SnapbugNetwork(), SnapbugAnalytics(), SnapbugCrashReporter(catchFatalErrors: true), SnapbugDashboard(), SnapbugLogs()])`. Do this only if the user asks. The `catchFatalErrors` argument of `Snapbug.start` itself applies to native crashes only. To report a caught error, call `SnapbugCrashReporter.reportError(error, stack)`.
+- **Logs.** On Android, `print` and `debugPrint` go to logcat, which the native SDK streams. On iOS, `debugPrint` is forwarded automatically and `print` through `SnapbugLogs.zoneSpecification()` from step 4. No other code is needed.
+- **Database.** There is no Dart database plugin, and the plugin starts the native SDK without the file scan, so `sqflite`, `drift` and other databases do not appear in the Database tab on either platform. Say so if the user asks. Do not add code for it.
+
+## 8. Verify
 
 ```bash
 flutter analyze

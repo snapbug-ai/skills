@@ -43,6 +43,19 @@ If nothing matches, say that Snapbug supports Android, iOS, Flutter and React Na
 
 Read the whole reference file for the platform before editing. Apply the steps in order. For network capture, hook every HTTP client the app actually builds (search for `OkHttpClient.Builder`, `HttpClient(`, `Dio(`, `fetch`). Skip any step whose client the app does not use.
 
+### 2a. Analytics, crashes, logs, database
+
+The reference for each platform has a section on these. In short:
+
+| | Works by itself | Needs code |
+| --- | --- | --- |
+| Crashes | native crashes on every platform: saved on the device, delivered on the next connection | Flutter: the `runZonedGuarded` handler (in the reference). JS errors (RN) and Flutter framework errors: only if the user asks |
+| Logs | Android logcat, iOS `print`/`NSLog`, RN `console.*`, Flutter `debugPrint` | Flutter `print` on iOS: the zone in the reference. iOS `os_log`/`Logger` is never captured: say so, do not rewrite logging |
+| Analytics | nothing | one forwarding call in the app's single tracking point |
+| Database | nothing | Android Room: `snapbugRegisterDatabase`. Other SQLite on Android: a one-line scan, only if the user wants it. iOS, Flutter and RN: not supported |
+
+Wire analytics only if the app already sends all events through one place (its own tracker, or one wrapper around Firebase, Amplitude, Segment or AppMetrica). Add a single forwarding call there with the provider's name. If events are sent from many screens with no shared wrapper, change nothing and tell the user. The calls are safe in release, because the no-op twin has the same API. Add no code for logs or the database beyond what the reference shows.
+
 ### 3. Verify
 
 Run the build command from the reference: a debug build plus a release build, where it is cheap. The release build proves the no-op swap. Fix any errors you introduced. If the build cannot run in this environment (no SDK, no Xcode), say so plainly rather than claiming success.

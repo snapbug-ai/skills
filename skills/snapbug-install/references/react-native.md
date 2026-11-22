@@ -80,7 +80,42 @@ Snapbug.start();
 
 In TypeScript entry files the same code applies unchanged.
 
-## 4. Verify
+## 4. Analytics
+
+Nothing is sent automatically. Wire it only where the app already has a single tracking point (its own tracker module, or one wrapper around `@react-native-firebase/analytics`, Amplitude, Segment or AppMetrica). Forward each event there, next to the real call, with the provider's name as the label:
+
+```javascript
+import { Snapbug } from 'snapbug-react-native';
+
+export function logEvent(name, params = {}) {
+  analytics().logEvent(name, params); // existing call stays
+  Snapbug.analytics('firebase').logEvents([
+    { eventName: name, properties: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) },
+  ]);
+}
+```
+
+Property values must be strings. In release the native side is the no-op twin, so the call stays and does nothing.
+
+If events are sent from many screens with no shared wrapper, do not add Snapbug calls across the screens. Tell the user analytics needs one tracking point, and leave it.
+
+## 5. Crashes, logs and database
+
+- **Crashes.** Native crashes (Kotlin/Java, Swift and Objective-C) are caught by the native SDK and reach the Crashes tab the next time the app connects. JS errors are **not** reported by default. They are reported only when the app replaces the default plugin list, with `new SnapbugCrashReporter({ catchFatalErrors: true })` and all the others kept. The handler is installed once the app connects to the inspector, and it chains to React Native's own handler. Do this only if the user asks:
+
+  ```javascript
+  import { Snapbug, SnapbugNetwork, SnapbugAnalytics, SnapbugCrashReporter, SnapbugLogs } from 'snapbug-react-native';
+
+  Snapbug.start({
+    plugins: [new SnapbugNetwork(), new SnapbugAnalytics(), new SnapbugCrashReporter({ catchFatalErrors: true }), new SnapbugLogs()],
+  });
+  ```
+
+  The `catchFatalErrors` option of `Snapbug.start` itself applies to native crashes only. To report a caught error, call `SnapbugCrashReporter.reportError(error)`.
+- **Logs.** No code needed. `console.*` reaches the Logs tab: on Android through logcat (tag `ReactNativeJS`), on iOS through the JS plugin that `Snapbug.start()` installs.
+- **Database.** There is no JS database plugin, and the module starts the native SDK without the file scan, so `react-native-sqlite-storage`, `op-sqlite`, WatermelonDB and others do not appear in the Database tab. Say so if the user asks. Do not add code for it.
+
+## 6. Verify
 
 ```bash
 cd android && ./gradlew assembleDebug assembleRelease && cd ..
