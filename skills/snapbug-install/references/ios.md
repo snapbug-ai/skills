@@ -73,7 +73,16 @@ If the app already has one of these keys, keep its existing text.
 
 ## Network capture
 
-Swift `URLSession` traffic is not captured automatically. Only a Kotlin Multiplatform Ktor client can be hooked: `install(SnapbugKtorPlugin)`, with `import io.snapbug.sdk.ktor.SnapbugKtorPlugin`. For a pure Swift app, skip network capture, and say in your final summary that network requests will not appear in the inspector.
+Swift `URLSession` traffic is not captured automatically (no swizzling). The `Snapbug` pod ships drop-in helpers instead; both pods (`Snapbug` and `Snapbug-no-op`) expose them, so the call compiles and is inert in Release:
+
+```swift
+import Snapbug
+
+let (data, response) = try await SnapbugURLSession.data(for: request)   // or data(from: url)
+// pass session: when the app uses its own URLSession: SnapbugURLSession.data(for: request, session: apiSession)
+```
+
+Apply it only where the app has one place that performs its requests (an API client or a request executor around `URLSession.data(for:)`): replace that one call. Pass the app's own `URLSession` as `session:` if it has one. Do not rewrite calls scattered across screens, and do not touch `dataTask` completion-handler code, Alamofire, or image loaders; if there is no single place, skip it and say in your final summary that network requests will not appear in the inspector. A Kotlin Multiplatform Ktor client is hooked with `install(SnapbugKtorPlugin)` (`import io.snapbug.sdk.ktor.SnapbugKtorPlugin`).
 
 ## Analytics
 
