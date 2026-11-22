@@ -57,8 +57,8 @@ Every `snapbug-react-native` release so far brings SDK 0.1.1. That SDK points th
 CocoaPods has no automatic debug/release swap. In `ios/Podfile`, make sure the platform is at least iOS 15. Templates from React Native 0.76 on use `platform :ios, min_ios_version_supported`, which is already 15.1, so leave that line alone. Older templates need `platform :ios, '15.0'`. Then, inside the app target (for example right after `config = use_native_modules!`), add:
 
 ```ruby
-pod 'Snapbug',       '~> 0.1.1', :configurations => ['Debug']
-pod 'Snapbug-no-op', '~> 0.1.1', :configurations => ['Release']
+pod 'Snapbug',       '~> 1.0.1', :configurations => ['Debug']
+pod 'Snapbug-no-op', '~> 1.0.1', :configurations => ['Release']
 ```
 
 Then run `cd ios && bundle exec pod install` (or plain `pod install` if the project has no `Gemfile`). The first run also creates or updates Xcode project files. That is normal, and the user should commit them.

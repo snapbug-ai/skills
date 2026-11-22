@@ -12,7 +12,7 @@ If the project has `gradle/libs.versions.toml`, merge these entries into its exi
 
 ```toml
 [versions]
-snapbug = "0.1.1"
+snapbug = "1.0.1"
 
 [libraries]
 snapbug = { module = "ai.snapbug:snapbug", version.ref = "snapbug" }
@@ -32,8 +32,8 @@ Without a catalog, Kotlin DSL (`build.gradle.kts`):
 
 ```kotlin
 dependencies {
-    debugImplementation("ai.snapbug:snapbug:0.1.1")
-    releaseImplementation("ai.snapbug:snapbug-no-op:0.1.1")
+    debugImplementation("ai.snapbug:snapbug:1.0.1")
+    releaseImplementation("ai.snapbug:snapbug-no-op:1.0.1")
 }
 ```
 
@@ -41,8 +41,8 @@ Groovy (`build.gradle`):
 
 ```groovy
 dependencies {
-    debugImplementation 'ai.snapbug:snapbug:0.1.1'
-    releaseImplementation 'ai.snapbug:snapbug-no-op:0.1.1'
+    debugImplementation 'ai.snapbug:snapbug:1.0.1'
+    releaseImplementation 'ai.snapbug:snapbug-no-op:1.0.1'
 }
 ```
 
@@ -118,30 +118,7 @@ snapbugRegisterDatabase("app.db", db)
 
 For Room 3 (`androidx.room3`), import from `io.snapbug.sdk.database.room3` instead.
 
-## 5. Workaround for SDK 0.1.1: missing network security config
-
-<!-- Maintainers: delete this section (and its twins in flutter.md and react-native.md) once
-     the published SDK is 0.1.2 or newer — the core AAR ships the resource from then on. -->
-
-The published SDK 0.1.1 points the app at `@xml/network_security_config` but does not ship that file. A debug build then fails with `resource xml/network_security_config ... not found`.
-
-- If the app's `AndroidManifest.xml` already sets its own `android:networkSecurityConfig`, skip this section. The app's value wins.
-- Otherwise, create `app/src/debug/res/xml/network_security_config.xml` (in the debug source set only, so release is untouched) with exactly this content:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Needed by Snapbug SDK 0.1.1 in debug builds; delete after upgrading Snapbug. -->
-<network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">localhost</domain>
-        <domain includeSubdomains="true">127.0.0.1</domain>
-    </domain-config>
-</network-security-config>
-```
-
-This only allows plain-text traffic to the local inspector. Everything else keeps the platform defaults.
-
-## 6. Verify
+## 5. Verify
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleRelease

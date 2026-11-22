@@ -34,8 +34,8 @@ Raise only what is below the minimum, and never lower anything. Typical errors w
 CocoaPods has no automatic debug/release swap. In `ios/Podfile`, set (or uncomment) `platform :ios, '15.0'` at the top. If the Runner target's `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Runner.xcodeproj/project.pbxproj` and `MinimumOSVersion` in `ios/Flutter/AppFrameworkInfo.plist` are below 15.0, raise them to 15.0. Then, inside `target 'Runner' do`, add:
 
 ```ruby
-pod 'Snapbug',       '~> 0.1.1', :configurations => ['Debug']
-pod 'Snapbug-no-op', '~> 0.1.1', :configurations => ['Release']
+pod 'Snapbug',       '~> 1.0.1', :configurations => ['Debug']
+pod 'Snapbug-no-op', '~> 1.0.1', :configurations => ['Release']
 ```
 
 Flutter's `Profile` configuration is built like a release build. Put it in the no-op list by default (`:configurations => ['Release', 'Profile']`). Move it to the live list only if the user says testers get profile builds.
