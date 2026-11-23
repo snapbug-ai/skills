@@ -12,7 +12,7 @@ If the project has `gradle/libs.versions.toml`, merge these entries into its exi
 
 ```toml
 [versions]
-snapbug = "1.0.1"
+snapbug = "1.0.2"
 
 [libraries]
 snapbug = { module = "ai.snapbug:snapbug", version.ref = "snapbug" }
@@ -32,8 +32,8 @@ Without a catalog, Kotlin DSL (`build.gradle.kts`):
 
 ```kotlin
 dependencies {
-    debugImplementation("ai.snapbug:snapbug:1.0.1")
-    releaseImplementation("ai.snapbug:snapbug-no-op:1.0.1")
+    debugImplementation("ai.snapbug:snapbug:1.0.2")
+    releaseImplementation("ai.snapbug:snapbug-no-op:1.0.2")
 }
 ```
 
@@ -41,8 +41,8 @@ Groovy (`build.gradle`):
 
 ```groovy
 dependencies {
-    debugImplementation 'ai.snapbug:snapbug:1.0.1'
-    releaseImplementation 'ai.snapbug:snapbug-no-op:1.0.1'
+    debugImplementation 'ai.snapbug:snapbug:1.0.2'
+    releaseImplementation 'ai.snapbug:snapbug-no-op:1.0.2'
 }
 ```
 
