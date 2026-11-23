@@ -35,10 +35,10 @@ Raise only what is below the minimum, and never lower anything. Typical errors w
 
 ## Workaround for SDK 0.1.1: missing network security config
 
-<!-- Maintainers: delete this section (and its twins in android.md and the other wrapper file) once
-     the published SDK is 0.1.2 or newer — the core AAR ships the resource from then on. -->
+<!-- Maintainers: delete this section once the published snapbug-react-native brings SDK 1.0.1 or newer
+     on Android — the core AAR ships the resource from then on. -->
 
-Every `snapbug-react-native` release so far brings SDK 0.1.1. That SDK points the app at `@xml/network_security_config` but does not ship the file. A debug build then fails with `resource xml/network_security_config ... not found`. Unless `android/app/src/main/AndroidManifest.xml` already sets its own `android:networkSecurityConfig`, create `android/app/src/debug/res/xml/network_security_config.xml` with exactly this content:
+The current `snapbug-react-native` release on npm brings SDK 0.1.1 on Android. That SDK points the app at `@xml/network_security_config` but does not ship the file. A debug build then fails with `resource xml/network_security_config ... not found`. Unless `android/app/src/main/AndroidManifest.xml` already sets its own `android:networkSecurityConfig`, create `android/app/src/debug/res/xml/network_security_config.xml` with exactly this content:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>

@@ -1,8 +1,18 @@
 # Snapbug on Android (native app)
 
-Requirements: `minSdk` 23 or higher, a recent Kotlin Gradle plugin (2.2 or later), and an app module applying `com.android.application`.
+Requirements: an app module applying `com.android.application`, and a toolchain at or above this floor:
 
-Expect the debug APK to grow by tens of megabytes (the inspector transport and the overlay UI). The release APK is unaffected. Mention this to the user.
+| What | Minimum | Where |
+| --- | --- | --- |
+| `minSdk` | 23 | app module |
+| `compileSdk` | 36 | app module |
+| Android Gradle plugin | 8.6.0 | `settings.gradle(.kts)` or the root build file |
+| Gradle wrapper | 8.7 | `gradle/wrapper/gradle-wrapper.properties` |
+| Kotlin Gradle plugin | 2.2 | `org.jetbrains.kotlin.android`; with AGP 9's built-in Kotlin, the AGP version already satisfies it |
+
+Raise only what is below the minimum, and never lower anything. List every toolchain upgrade explicitly in your final summary.
+
+Expect the debug APK to grow by tens of megabytes (the inspector transport and the overlay UI). A minified release (R8, `isMinifyEnabled = true`) grows by only tens of kilobytes. Without minification the no-op twin still brings the libraries its API names (Ktor, gRPC, Room), a couple of megabytes. Mention this to the user.
 
 ## 1. Dependencies
 
@@ -45,8 +55,6 @@ dependencies {
     releaseImplementation 'ai.snapbug:snapbug-no-op:1.0.2'
 }
 ```
-
-Maven Central also lists a `1.0.0`. It is a stray upload, not a newer release. Never use it, and do not "upgrade" to it.
 
 The artifacts come from Maven Central. Make sure `mavenCentral()` is present in `dependencyResolutionManagement.repositories` (in `settings.gradle(.kts)`) or in the module's `repositories`.
 
@@ -168,6 +176,8 @@ No code needed:
 ```
 
 Replace `:app` with the real module path. Both must succeed. A `Duplicate class` error in release means a per-plugin Snapbug artifact was added: remove it and keep only the `snapbug` / `snapbug-no-op` pair. `incompatible Kotlin metadata version` (or a similar Kotlin version error) means the app's Kotlin is older than the SDK needs. Tell the user to upgrade the Kotlin Gradle plugin (2.2 or later) instead of downgrading Snapbug.
+
+To confirm the swap, list the release APK's classes (`apkanalyzer dex packages app/build/outputs/apk/release/*.apk`, or `dexdump` on its `classes*.dex`): `io.snapbug` classes are expected, `org.webrtc` classes or `libjingle_peerconnection_so.so` mean the live SDK leaked into release.
 
 If release fails only on signing, `:app:compileReleaseKotlin` is enough to prove the no-op swap compiles.
 

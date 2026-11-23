@@ -31,7 +31,7 @@ SPM has no per-configuration dependencies, so guard the call site yourself: wrap
 
 ## Start the SDK
 
-Call `Snapbug.start()` once at launch. The SDK waits for the first window scene and attaches the floating bubble to it (verified on the simulator with 1.0.1, started from `App.init()`).
+Call `Snapbug.start()` once at launch. The SDK waits for the first window scene and attaches the floating bubble to it (it also works when started from `App.init()`).
 
 SwiftUI: in the `App`'s `init()`. If it already has an `init()`, add the call inside it.
 
