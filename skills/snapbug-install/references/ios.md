@@ -13,8 +13,8 @@ Choose the install path in this order:
 In the `Podfile`, inside the app target, add both lines:
 
 ```ruby
-pod 'Snapbug',       '~> 1.0.3', :configurations => ['Debug']
-pod 'Snapbug-no-op', '~> 1.0.3', :configurations => ['Release']
+pod 'Snapbug',       '~> 1.0.4', :configurations => ['Debug']
+pod 'Snapbug-no-op', '~> 1.0.4', :configurations => ['Release']
 ```
 
 Both lines are required. With only the first one, the Release configuration has no `Snapbug` module and fails to compile. If the project has extra configurations (for example `Staging`), put a configuration in the live list only if internal testers install builds made from it. Anything that can reach the App Store goes in the no-op list. If you are unsure, ask the user.
@@ -133,13 +133,13 @@ Add the Kotlin artifact to `iosMain` of the shared module that builds the iOS fr
 kotlin {
     sourceSets {
         iosMain.dependencies {
-            implementation("ai.snapbug:snapbug:1.0.3")
+            implementation("ai.snapbug:snapbug:1.0.4")
         }
     }
 }
 ```
 
-Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.3` for App Store builds, chosen by that switch.
+Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.4` for App Store builds, chosen by that switch.
 
 Start once, from the function that creates the root `UIViewController` (for example `MainViewController()`):
 
