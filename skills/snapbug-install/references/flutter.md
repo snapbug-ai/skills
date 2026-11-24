@@ -8,7 +8,7 @@ The plugin brings the native SDK with it. **Do not edit `MainActivity` or `AppDe
 
 ```yaml
 dependencies:
-  snapbug_flutter: ^1.0.3
+  snapbug_flutter: ^1.0.4
 ```
 
 Run `flutter pub get`. It also creates `ios/Podfile` if the project had none yet, so do it before step 2.
