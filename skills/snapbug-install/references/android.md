@@ -183,5 +183,5 @@ If release fails only on signing, `:app:compileReleaseKotlin` is enough to prove
 
 ## Not covered here
 
-- **Compose overlay instead of the system bubble.** `Snapbug.start(this) { overlay = OverlayMode.FAB }` needs `Snapbug.Overlay()` in the Compose tree. Only do this if the user asks.
+- **Compose overlay instead of the system bubble.** `Snapbug.start(this) { overlay = OverlayMode.FAB }` needs `SnapbugDebugFeedbackSdk.Overlay()` (`io.snapbug.sdk.debugfeedback`) in the Compose tree. Only do this if the user asks.
 - **Release builds that should still send bug reports** to a cloud inbox (`snapbug-lite`). This needs an ingest key from the user. See https://snapbug.ai/docs/getting-started.
