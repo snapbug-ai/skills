@@ -61,6 +61,8 @@ pod 'Snapbug',       '~> 1.0.8', :configurations => ['Debug']
 pod 'Snapbug-no-op', '~> 1.0.8', :configurations => ['Release']
 ```
 
+Keep `1.0.8` and do not raise it: CocoaPods trunk became read-only on December 2, 2026, so the `Snapbug` pods are frozen there, and on iOS the wrapper runs native SDK 1.0.8.
+
 Then run `cd ios && bundle exec pod install` (or plain `pod install` if the project has no `Gemfile`). The first run also creates or updates Xcode project files. That is normal, and the user should commit them.
 
 Both pods provide a module named `Snapbug`, so the warning `'Snapbug' is missing a dependency on 'Snapbug-no-op'` is expected and harmless.

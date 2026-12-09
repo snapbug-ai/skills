@@ -38,6 +38,8 @@ pod 'Snapbug',       '~> 1.0.8', :configurations => ['Debug']
 pod 'Snapbug-no-op', '~> 1.0.8', :configurations => ['Release']
 ```
 
+Keep `1.0.8` and do not raise it: CocoaPods trunk became read-only on December 2, 2026, so the `Snapbug` pods are frozen there, and on iOS the wrapper runs native SDK 1.0.8.
+
 Flutter's `Profile` configuration is built like a release build. Put it in the no-op list by default (`:configurations => ['Release', 'Profile']`). Move it to the live list only if the user says testers get profile builds.
 
 Then run `cd ios && pod install`.

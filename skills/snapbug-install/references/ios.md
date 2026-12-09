@@ -4,13 +4,22 @@ Requirements: iOS 15 or later. Simulators must run on Apple silicon (the framewo
 
 Choose the install path in this order:
 
-1. The app already uses **CocoaPods** (has a `Podfile`): use CocoaPods. This is the only path with a release no-op twin.
-2. The app uses **Compose Multiplatform** for its iOS UI: use the Kotlin Multiplatform path at the end of this file. The XCFramework embeds its own Compose runtime and would clash with the app's (duplicate symbols).
-3. Otherwise, use **Swift Package Manager**.
+1. The app uses **Compose Multiplatform** for its iOS UI: use the Kotlin Multiplatform path at the end of this file. The XCFramework embeds its own Compose runtime and would clash with the app's (duplicate symbols).
+2. Otherwise, use **Swift Package Manager**, even when the app already has a `Podfile`: SPM packages and pods coexist in one project. CocoaPods trunk became read-only on December 2, 2026, so the `Snapbug` pods are frozen at 1.0.8 and every newer SDK ships only through SPM. Use the CocoaPods section only if the user explicitly asks for pods and accepts 1.0.8.
 
-## CocoaPods
+## Swift Package Manager
 
-In the `Podfile`, inside the app target, add both lines:
+Add the package `https://github.com/snapbug-ai/snapbug-ios` and its `Snapbug` library product to the app target. With XcodeGen or Tuist, edit their manifest instead of `project.pbxproj`. Editing `project.pbxproj` by hand is a last resort: if you cannot add the package safely, tell the user to do it from Xcode (**File → Add Package Dependencies…**) and continue with the code steps. In a `Package.swift` manifest:
+
+```swift
+.package(url: "https://github.com/snapbug-ai/snapbug-ios", from: "1.0.9")
+```
+
+SPM has no per-configuration dependencies, so guard the call site yourself: wrap `Snapbug.start()` in `#if DEBUG … #endif`. The framework still ships in Release, but the SDK never starts there.
+
+## CocoaPods (frozen at 1.0.8)
+
+Only on the user's explicit request. In the `Podfile`, inside the app target, add both lines:
 
 ```ruby
 pod 'Snapbug',       '~> 1.0.8', :configurations => ['Debug']
@@ -22,12 +31,6 @@ Both lines are required. With only the first one, the Release configuration has 
 Keep the target's existing `use_frameworks!` setting. Then run `pod install` (it needs network access to CocoaPods trunk) and keep using the `.xcworkspace`.
 
 Both pods provide a module named `Snapbug`, and CocoaPods builds both in every configuration. Warnings like `Multiple targets match implicit dependency for linker flags '-framework Snapbug'` and `'Snapbug-no-op' is missing a dependency on 'Snapbug'` are therefore expected and harmless. Do not try to fix them.
-
-## Swift Package Manager
-
-Add the package `https://github.com/snapbug-ai/snapbug-ios` and its `Snapbug` library product to the app target. With XcodeGen or Tuist, edit their manifest instead of `project.pbxproj`. Editing `project.pbxproj` by hand is a last resort: if you cannot add the package safely, tell the user to do it from Xcode (**File → Add Package Dependencies…**) and continue with the code steps.
-
-SPM has no per-configuration dependencies, so guard the call site yourself: wrap `import Snapbug` and `Snapbug.start()` in `#if DEBUG … #endif`.
 
 ## Start the SDK
 
@@ -41,7 +44,11 @@ import SwiftUI
 
 @main
 struct MyApp: App {
-    init() { Snapbug.start() }
+    init() {
+        #if DEBUG
+        Snapbug.start()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup { ContentView() }
@@ -49,9 +56,9 @@ struct MyApp: App {
 }
 ```
 
-UIKit: in `application(_:didFinishLaunchingWithOptions:)`, before `return true`.
+UIKit: in `application(_:didFinishLaunchingWithOptions:)`, before `return true`, inside the same `#if DEBUG` guard.
 
-With CocoaPods, do not wrap the call in `#if DEBUG`: the Release build links the no-op pod, and the call does nothing there.
+Only on the frozen CocoaPods path may the guard be dropped: there the Release build links the no-op pod, and the call does nothing.
 
 ## Info.plist keys (required)
 
@@ -73,7 +80,7 @@ If the app already has one of these keys, keep its existing text.
 
 ## Network capture
 
-Swift `URLSession` traffic is not captured automatically (no swizzling). The `Snapbug` pod ships drop-in helpers instead; both pods (`Snapbug` and `Snapbug-no-op`) expose them, so the call compiles and is inert in Release:
+Swift `URLSession` traffic is not captured automatically (no swizzling). The `Snapbug` package ships drop-in helpers instead. They stay in Release builds, but without `Snapbug.start()` there is no inspector to send to:
 
 ```swift
 import Snapbug
@@ -102,7 +109,7 @@ func logEvent(_ name: String, _ params: [String: String]) {
 }
 ```
 
-Write `SnapbugSDK.Snapbug`, not `Snapbug`: the bare name is the Swift wrapper that only has `start()`. Values are strings. With CocoaPods the Release no-op pod has the same API, so the call stays and does nothing. With SPM, put it inside the same `#if DEBUG` guard as `Snapbug.start()`.
+Write `SnapbugSDK.Snapbug`, not `Snapbug`: the bare name is the Swift wrapper that only has `start()`. Values are strings. With SPM, put it inside the same `#if DEBUG` guard as `Snapbug.start()`. On the frozen CocoaPods path the Release no-op pod has the same API, so the call may stay unguarded.
 
 If events are sent from many screens with no shared wrapper, do not add Snapbug calls across the screens. Tell the user analytics needs one tracking point, and leave it.
 
@@ -121,7 +128,7 @@ xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk ip
 
 `ARCHS=arm64` is needed because the framework has no Intel simulator slice.
 
-A green Release build does not prove the swap on its own, because both pods are compiled. Also check the built Release app: `Snapbug.framework` inside `<App>.app/Frameworks/` should be about 7 MB (no-op). About 31 MB means the live SDK leaked into Release.
+With SPM, check that every `Snapbug.start()` call sits inside `#if DEBUG`. On the frozen CocoaPods path a green Release build does not prove the swap on its own, because both pods are compiled: `Snapbug.framework` inside `<App>.app/Frameworks/` should be about 7 MB (no-op), and about 31 MB means the live SDK leaked into Release.
 
 Use `-project App.xcodeproj` instead of `-workspace` for SPM projects without a workspace. Use the app's real scheme name from `xcodebuild -list`, not the `Pods-…` one. Without Xcode in this environment, say that the build was not verified.
 
@@ -133,13 +140,13 @@ Add the Kotlin artifact to `iosMain` of the shared module that builds the iOS fr
 kotlin {
     sourceSets {
         iosMain.dependencies {
-            implementation("ai.snapbug:snapbug:1.0.8")
+            implementation("ai.snapbug:snapbug:1.0.9")
         }
     }
 }
 ```
 
-Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.8` for App Store builds, chosen by that switch.
+Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.9` for App Store builds, chosen by that switch.
 
 Start once, from the function that creates the root `UIViewController` (for example `MainViewController()`):
 
