@@ -12,7 +12,7 @@ Choose the install path in this order:
 Add the package `https://github.com/snapbug-ai/snapbug-ios` and its `Snapbug` library product to the app target. With XcodeGen or Tuist, edit their manifest instead of `project.pbxproj`. Editing `project.pbxproj` by hand is a last resort: if you cannot add the package safely, tell the user to do it from Xcode (**File → Add Package Dependencies…**) and continue with the code steps. In a `Package.swift` manifest:
 
 ```swift
-.package(url: "https://github.com/snapbug-ai/snapbug-ios", from: "1.0.9")
+.package(url: "https://github.com/snapbug-ai/snapbug-ios", from: "1.0.10")
 ```
 
 SPM has no per-configuration dependencies, so guard the call site yourself: wrap `Snapbug.start()` in `#if DEBUG … #endif`. The framework still ships in Release, but the SDK never starts there.
@@ -140,13 +140,13 @@ Add the Kotlin artifact to `iosMain` of the shared module that builds the iOS fr
 kotlin {
     sourceSets {
         iosMain.dependencies {
-            implementation("ai.snapbug:snapbug:1.0.9")
+            implementation("ai.snapbug:snapbug:1.0.10")
         }
     }
 }
 ```
 
-Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.9` for App Store builds, chosen by that switch.
+Kotlin/Native has no debug/release dependency split. Ask the user how they tell internal builds from App Store builds (often a Gradle property passed by the Xcode build phase). Use `ai.snapbug:snapbug-no-op:1.0.10` for App Store builds, chosen by that switch.
 
 Start once, from the function that creates the root `UIViewController` (for example `MainViewController()`):
 
